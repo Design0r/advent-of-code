@@ -9,27 +9,8 @@
 #define NUM_SIZE 1000
 static int numbers[NUM_SIZE];
 
-String read_file(const char *path) {
-  FILE *f;
-  fopen_s(&f, path, "r");
-  assert(f != NULL);
-
-  fseek(f, 0, SEEK_END);
-  size_t size = ftell(f);
-  fseek(f, 0, SEEK_SET);
-
-  String data = string_with_capacity(size + 1);
-  fread(data.data, 1, size, f);
-  data.len = size;
-  data.data[size] = '\0';
-
-  fclose(f);
-
-  return data;
-}
-
 int main(void) {
-  String data = read_file("inputs/day_01.txt");
+  String data = string_read_file("inputs/day_01.txt");
 
   int highest[3] = {0};
   int top_ids[3] = {0};

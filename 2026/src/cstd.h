@@ -240,11 +240,14 @@ CSTD_DEF void string_clear(String *s);
 CSTD_DEF void string_append_string(String *a, String b);
 CSTD_DEF void string_append_str(String *a, Str b);
 CSTD_DEF void string_append_cstr(String *a, const char *b);
+CSTD_DEF void string_append_char(String *a, char b);
 CSTD_DEF Str string_slice(String s, size_t start, size_t end);
 CSTD_DEF String string_replace_str(String s, Str old, Str new);
 CSTD_DEF String string_replace_cstr(String str, const char *old,
                                     const char *new);
 CSTD_DEF void string_pop(String *s, size_t count);
+CSTD_DEF String string_read_file(const char *path);
+CSTD_DEF ssize_t string_find(String s, char c);
 
 // ========
 // Str
@@ -272,6 +275,8 @@ CSTD_DEF void str_to_cstr(Str s, char *buf, size_t buf_size);
 CSTD_DEF char *str_to_cstr_m(Str s);
 CSTD_DEF Str str_slice(Str s, size_t start, size_t length);
 CSTD_DEF Str str_slice_idx(Str s, size_t start, size_t end);
+CSTD_DEF ssize_t str_find(Str s, char c);
+CSTD_DEF size_t str_count(Str s, char c);
 
 // ==================================
 // Vec 2
@@ -503,6 +508,16 @@ CSTD_DEF void string_append_cstr(String *a, const char *b) {
   a->data[a->len] = '\0';
 }
 
+CSTD_DEF void string_append_char(String *a, char b) {
+  size_t b_len = 1;
+  size_t needed_capacity = a->len + b_len + 1;
+  string_realloc(a, needed_capacity);
+
+  a->data[a->len] = b;
+  a->len += b_len;
+  a->data[a->len] = '\0';
+}
+
 Str string_slice(String s, size_t start, size_t end) {
   return (Str){.data = s.data + CLAMP(start, 0, s.len),
                .len = CLAMP(end, 0, s.len)};
@@ -553,6 +568,34 @@ CSTD_DEF char *string_to_cstr_m(String s) {
   memcpy(new_data, s.data, s.len);
   new_data[s.len] = '\0';
   return new_data;
+}
+
+CSTD_DEF String string_read_file(const char *path) {
+  FILE *f = fopen(path, "r");
+  assert(f != NULL);
+
+  fseek(f, 0, SEEK_END);
+  size_t size = ftell(f);
+  fseek(f, 0, SEEK_SET);
+
+  String data = string_with_capacity(size + 1);
+  fread(data.data, 1, size, f);
+  data.len = size;
+  data.data[size] = '\0';
+
+  fclose(f);
+
+  return data;
+}
+
+CSTD_DEF ssize_t string_find(String s, char c) {
+  STR_FOR(s, i) {
+    if (s.data[i] == c) {
+      return (ssize_t)i;
+    }
+  }
+
+  return -1;
 }
 
 // ========
@@ -755,6 +798,22 @@ CSTD_DEF Str str_slice(Str s, size_t start, size_t length) {
 CSTD_DEF Str str_slice_idx(Str s, size_t start, size_t end) {
   return (Str){.data = s.data + CLAMP(start, 0, s.len),
                .len = CLAMP(end - start, 0, s.len)};
+}
+
+CSTD_DEF ssize_t str_find(Str s, char c) {
+  STR_FOR(s, i) {
+    if (s.data[i] == c) {
+      return (ssize_t)i;
+    }
+  }
+
+  return -1;
+}
+
+CSTD_DEF size_t str_count(Str s, char c) {
+  size_t counter = 0;
+  STR_FOR(s, i) { counter += (s.data[i] == c) ? 1 : 0; }
+  return counter;
 }
 
 // ==================================
