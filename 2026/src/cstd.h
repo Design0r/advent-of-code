@@ -35,6 +35,9 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef ssize_t
+#define ssize_t long long
+#endif
 #endif
 
 // ========
@@ -248,6 +251,7 @@ CSTD_DEF String string_replace_cstr(String str, const char *old,
 CSTD_DEF void string_pop(String *s, size_t count);
 CSTD_DEF String string_read_file(const char *path);
 CSTD_DEF ssize_t string_find(String s, char c);
+CSTD_DEF size_t string_count(String s, char c);
 
 // ========
 // Str
@@ -596,6 +600,12 @@ CSTD_DEF ssize_t string_find(String s, char c) {
   }
 
   return -1;
+}
+
+CSTD_DEF size_t string_count(String s, char c) {
+  size_t counter = 0;
+  STR_FOR(s, i) { counter += (s.data[i] == c) ? 1 : 0; }
+  return counter;
 }
 
 // ========
